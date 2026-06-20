@@ -1,0 +1,8 @@
+{
+  "name": "GreenMind AI Carbon Tracker",
+  "description": "An AI-powered ecological companion to measure, track, and systematically reduce your carbon footprint.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Public profile details of a user for leaderboard rankings and sharing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "ecoPoints": { "type": "integer" },
+        "greenScore": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "rankName": { "type": "string" },
+        "badges": { "type": "array" }
+      },
+      "required": ["userId", "displayName", "ecoPoints", "greenScore"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private sensitive details for billing, authentication and tracking.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isVerified": { "type": "boolean" },
+        "preferences": { "type": "object" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "An entry representing transport, utility (electricity/water), food habits or waste.",
+      "type": "object",
+      "properties": {
+        "activityId": { "type": "string" },
+        "userId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "category": { "type": "string", "enum": ["transportation", "electricity", "water", "food", "waste"] },
+        "value": { "type": "number" },
+        "unit": { "type": "string" },
+        "co2InKg": { "type": "number" },
+        "description": { "type": "string" }
+      },
+      "required": ["activityId", "userId", "timestamp", "category", "value", "co2InKg"]
+    },
+    "UserChallenge": {
+      "title": "UserChallenge",
+      "description": "A progress record of weekly and monthly ecological challenges.",
+      "type": "object",
+      "properties": {
+        "challengeId": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["weekly", "monthly"] },
+        "targetValue": { "type": "number" },
+        "currentValue": { "type": "number" },
+        "pointsValue": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["challengeId", "userId", "title", "completed"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/public/profile": {
+      "schema": "UserPublic",
+      "description": "Enables global high-score leaderboard querying without PII leak risk."
+    },
+    "/users/{userId}/private/info": {
+      "schema": "UserPrivate",
+      "description": "Strict isolated PII container."
+    },
+    "/activities/{activityId}": {
+      "schema": "ActivityLog",
+      "description": "Chronological logs of individual eco activities."
+    },
+    "/users/{userId}/challenges/{challengeId}": {
+      "schema": "UserChallenge",
+      "description": "Eco challenges specific to the user."
+    }
+  }
+}

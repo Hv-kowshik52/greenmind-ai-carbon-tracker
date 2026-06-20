@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Reusable Helper Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Helper to get request resources (writes)
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Helper to get existing resources (reads/updates)
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Match Rulesets ---
+
+    // 2. Public Profiles Layer (Leaderboards, Social Sharing)
+    match /users/{userId}/public/profile {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().userId == userId
+        && incoming().displayName is string
+        && incoming().displayName.size() > 0
+        && incoming().displayName.size() <= 100
+        && incoming().ecoPoints is int
+        && incoming().greenScore is int;
+      allow delete: if isOwner(userId);
+    }
+
+    // 3. Isolated PII Container (Isolated Security)
+    match /users/{userId}/private/info {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && isValidId(userId)
+        && incoming().email is string
+        && incoming().email.size() <= 256;
+      allow delete: if isOwner(userId);
+    }
+
+    // 4. Chronological Activity Logs
+    match /activities/{activityId} {
+      allow list, get: if isSignedIn() && existing().userId == request.auth.uid;
+      
+      allow create: if isSignedIn()
+        && isValidId(activityId)
+        && incoming().activityId == activityId
+        && incoming().userId == request.auth.uid
+        && incoming().category in ['transportation', 'electricity', 'water', 'food', 'waste']
+        && incoming().co2InKg is number;
+
+      allow update: if isSignedIn()
+        && existing().userId == request.auth.uid
+        && incoming().userId == request.auth.uid
+        && incoming().category in ['transportation', 'electricity', 'water', 'food', 'waste']
+        && incoming().co2InKg is number
+        && incoming().diff(existing()).affectedKeys().hasOnly(['category', 'value', 'unit', 'co2InKg', 'description', 'timestamp']);
+
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    // 5. User-Specific Ecological Challenges
+    match /users/{userId}/challenges/{challengeId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && isValidId(challengeId)
+        && incoming().challengeId == challengeId
+        && incoming().userId == userId
+        && incoming().title is string
+        && incoming().completed is bool;
+      allow delete: if isOwner(userId);
+    }
+  }
+}
